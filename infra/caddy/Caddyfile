@@ -1,0 +1,11 @@
+# Caddy reverse proxy for automatic HTTPS & WSS on Cloud VPS
+# Set API_DOMAIN and LIVEKIT_DOMAIN in .env (e.g. api.yourdomain.com, livekit.yourdomain.com)
+
+{$API_DOMAIN} {
+    encode gzip
+    reverse_proxy backend:8000
+}
+
+{$LIVEKIT_DOMAIN} {
+    reverse_proxy livekit:7880
+}

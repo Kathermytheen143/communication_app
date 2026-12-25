@@ -1,0 +1,83 @@
+services:
+  caddy:
+    image: caddy:2.8-alpine
+    container_name: private_connect_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - API_DOMAIN=${API_DOMAIN:-localhost}
+      - LIVEKIT_DOMAIN=${LIVEKIT_DOMAIN:-livekit.localhost}
+    volumes:
+      - ./infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - livekit
+    networks:
+      - private_connect_net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: private_connect_backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=sqlite:///./data/private_connect.db
+      - LIVEKIT_URL=ws://livekit:7880
+    ports:
+      # Also exposed directly for IP-based testing before DNS is configured
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - ./backend/data:/app/data
+    depends_on:
+      - livekit
+    networks:
+      - private_connect_net
+
+  livekit:
+    image: livekit/livekit-server:v1.8.0
+    container_name: private_connect_livekit
+    restart: unless-stopped
+    command: --config /etc/livekit.yaml
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "50000-50200:50000-50200/udp"
+    volumes:
+      - ./infra/livekit/livekit.yaml:/etc/livekit.yaml:ro
+    networks:
+      - private_connect_net
+
+  coturn:
+    image: coturn/coturn:4.6.2
+    container_name: private_connect_coturn
+    restart: unless-stopped
+    ports:
+      - "3478:3478/udp"
+      - "3478:3478/tcp"
+      - "5349:5349/tcp"
+      - "49152-49352:49152-49352/udp"
+    volumes:
+      - ./infra/coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+    command:
+      - "-c"
+      - "/etc/coturn/turnserver.conf"
+      - "--user=${TURN_USERNAME:-privateconnect}:${TURN_PASSWORD:-CHANGE_ME_TURN_PASSWORD}"
+      - "--realm=${TURN_REALM:-privateconnect.local}"
+      - "--external-ip=${PUBLIC_IP}"
+    networks:
+      - private_connect_net
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  private_connect_net:
+    driver: bridge
