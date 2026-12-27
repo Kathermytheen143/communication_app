@@ -8,6 +8,7 @@ import 'package:private_connect/features/connections/data/connection_repository.
 import 'package:private_connect/features/connections/domain/connection_model.dart';
 import 'package:private_connect/features/connections/presentation/connections_provider.dart';
 import 'package:private_connect/features/connections/presentation/direct_connect_helper.dart';
+import 'package:private_connect/features/portal/portal_provider.dart';
 import 'package:private_connect/features/rooms/presentation/rooms_provider.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -60,6 +61,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           style: TextStyle(fontWeight: FontWeight.w700),
         ),
         actions: [
+          IconButton(
+            tooltip: 'Lock Portal',
+            icon: const Icon(Icons.lock_outline),
+            onPressed: () {
+              ref.read(isPrivateUnlockedProvider.notifier).state = false;
+              context.go('/portal-gate');
+            },
+          ),
           IconButton(
             tooltip: 'Find People',
             icon: const Icon(Icons.person_search_rounded),

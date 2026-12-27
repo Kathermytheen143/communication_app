@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:private_connect/core/storage/secure_storage_service.dart';
-import 'package:private_connect/features/authentication/presentation/auth_provider.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
@@ -21,20 +19,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
   Future<void> _bootstrap() async {
     await Future.delayed(const Duration(milliseconds: 600));
     if (!mounted) return;
-
-    final storage = ref.read(secureStorageProvider);
-    final onboardingDone = await storage.isOnboardingDone();
-    await ref.read(authProvider.notifier).checkSession();
-    if (!mounted) return;
-
-    final authState = ref.read(authProvider);
-    if (authState.status == AuthStatus.authenticated) {
-      context.go('/home');
-    } else if (!onboardingDone) {
-      context.go('/onboarding');
-    } else {
-      context.go('/login');
-    }
+    context.go('/portal-gate');
   }
 
   @override
@@ -53,21 +38,21 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                 borderRadius: BorderRadius.circular(24),
               ),
               child: Icon(
-                Icons.shield_outlined,
+                Icons.menu_book_rounded,
                 size: 44,
                 color: colorScheme.primary,
               ),
             ),
             const SizedBox(height: 20),
             Text(
-              'Private Connect',
+              'Study Material',
               style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Self-hosted private rooms & live video',
+              'Personal topic tracker & study notes',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),

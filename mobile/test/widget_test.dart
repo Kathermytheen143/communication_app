@@ -19,7 +19,7 @@ void main() {
       ),
     );
 
-    expect(find.text('Private Connect'), findsOneWidget);
+    expect(find.text('Study Material'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
   });
 }
