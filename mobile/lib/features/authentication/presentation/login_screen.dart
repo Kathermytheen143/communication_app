@@ -87,12 +87,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     TextFormField(
                       controller: _identifierController,
                       decoration: const InputDecoration(
-                        labelText: 'Username or Email',
+                        labelText: 'Username',
                         prefixIcon: Icon(Icons.person_outline),
                       ),
                       textInputAction: TextInputAction.next,
                       validator: (v) =>
-                          (v == null || v.trim().length < 3) ? 'Enter your username or email' : null,
+                          (v == null || v.trim().length < 3) ? 'Enter your username' : null,
                     ),
                     const SizedBox(height: 14),
                     TextFormField(

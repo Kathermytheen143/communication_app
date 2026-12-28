@@ -14,7 +14,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _usernameController = TextEditingController();
   final _displayNameController = TextEditingController();
-  final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
@@ -22,17 +21,17 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   void dispose() {
     _usernameController.dispose();
     _displayNameController.dispose();
-    _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    final cleanUsername = _usernameController.text.trim().toLowerCase();
     final ok = await ref.read(authProvider.notifier).register(
-          username: _usernameController.text,
+          username: cleanUsername,
           displayName: _displayNameController.text,
-          email: _emailController.text,
+          email: '$cleanUsername@privateconnect.app',
           password: _passwordController.text,
         );
     if (!mounted) return;
@@ -86,22 +85,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                         }
                         if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(v.trim())) {
                           return 'Use only letters, numbers, and underscores';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        prefixIcon: Icon(Icons.email_outlined),
-                      ),
-                      textInputAction: TextInputAction.next,
-                      validator: (v) {
-                        if (v == null || !v.contains('@') || !v.contains('.')) {
-                          return 'Enter a valid email address';
                         }
                         return null;
                       },

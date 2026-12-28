@@ -13,50 +13,38 @@ class PortalGateScreen extends ConsumerStatefulWidget {
 }
 
 class _PortalGateScreenState extends ConsumerState<PortalGateScreen> {
-  final _usernameCtrl = TextEditingController();
   final _pinCtrl = TextEditingController();
-  bool _hasStudyAccount = false;
-  bool _isCreatingAccount = false;
+  bool _hasStudyPin = false;
+  bool _isSettingPin = false;
   bool _isLoading = true;
   bool _obscurePin = true;
-  String? _savedUsername;
   String? _savedPin;
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _loadSavedStudyAccount();
+    _loadSavedStudyPin();
   }
 
   @override
   void dispose() {
-    _usernameCtrl.dispose();
     _pinCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _loadSavedStudyAccount() async {
+  Future<void> _loadSavedStudyPin() async {
     final creds = await ref.read(portalServiceProvider).loadStudyCredentials();
     if (!mounted) return;
     setState(() {
-      _savedUsername = creds.username;
       _savedPin = creds.pin;
-      _hasStudyAccount =
-          creds.username != null &&
-          creds.username!.isNotEmpty &&
-          creds.pin != null &&
-          creds.pin!.isNotEmpty;
-      _isCreatingAccount = !_hasStudyAccount;
-      if (_hasStudyAccount) {
-        _usernameCtrl.text = creds.username!;
-      }
+      _hasStudyPin = creds.pin != null && creds.pin!.isNotEmpty;
+      _isSettingPin = !_hasStudyPin;
       _isLoading = false;
     });
   }
 
   Future<void> _submit() async {
-    final username = _usernameCtrl.text.trim();
     final pin = _pinCtrl.text.trim();
 
     if (pin.isEmpty) {
@@ -79,18 +67,13 @@ class _PortalGateScreenState extends ConsumerState<PortalGateScreen> {
       return;
     }
 
-    if (username.isEmpty) {
-      setState(() => _error = 'Please enter a username.');
-      return;
-    }
-
-    if (_isCreatingAccount) {
+    if (_isSettingPin) {
       if (pin.length < 4) {
         setState(() => _error = 'PIN must be at least 4 digits.');
         return;
       }
       await ref.read(portalServiceProvider).saveStudyCredentials(
-            username: username,
+            username: 'student',
             pin: pin,
           );
       if (!mounted) return;
@@ -99,14 +82,12 @@ class _PortalGateScreenState extends ConsumerState<PortalGateScreen> {
       return;
     }
 
-    // Verify Study Material dummy portal credentials
-    if (username.toLowerCase() == (_savedUsername ?? '').toLowerCase() &&
-        pin == _savedPin) {
+    if (pin == _savedPin) {
       setState(() => _error = null);
       ref.read(isPrivateUnlockedProvider.notifier).state = false;
       context.go('/study');
     } else {
-      setState(() => _error = 'Invalid username or PIN.');
+      setState(() => _error = 'Invalid PIN.');
     }
   }
 
@@ -159,7 +140,7 @@ class _PortalGateScreenState extends ConsumerState<PortalGateScreen> {
                   ),
                   const SizedBox(height: 18),
                   Text(
-                    _isCreatingAccount ? 'Create Study Profile' : 'Study Material Login',
+                    _isSettingPin ? 'Set Study PIN' : 'Enter PIN',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.w700,
@@ -167,26 +148,24 @@ class _PortalGateScreenState extends ConsumerState<PortalGateScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    _isCreatingAccount
-                        ? 'Set a local username and PIN to access your study topics & tracker.'
-                        : 'Enter your username and PIN to continue studying.',
+                    _isSettingPin
+                        ? 'Create a PIN to access your study topics & tracker.'
+                        : 'Enter your PIN to open Study Material.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: colorScheme.onSurfaceVariant),
                   ),
                   const SizedBox(height: 26),
                   TextField(
-                    controller: _usernameCtrl,
-                    textInputAction: TextInputAction.next,
-                    decoration: const InputDecoration(
-                      labelText: 'Username',
-                      prefixIcon: Icon(Icons.person_outline),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  TextField(
                     controller: _pinCtrl,
+                    autofocus: true,
                     keyboardType: TextInputType.number,
                     obscureText: _obscurePin,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 22,
+                      letterSpacing: 6,
+                      fontWeight: FontWeight.w700,
+                    ),
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _submit(),
                     decoration: InputDecoration(
@@ -206,6 +185,7 @@ class _PortalGateScreenState extends ConsumerState<PortalGateScreen> {
                     const SizedBox(height: 12),
                     Text(
                       _error!,
+                      textAlign: TextAlign.center,
                       style: TextStyle(color: colorScheme.error, fontSize: 13),
                     ),
                   ],
@@ -214,23 +194,23 @@ class _PortalGateScreenState extends ConsumerState<PortalGateScreen> {
                     onPressed: _submit,
                     icon: const Icon(Icons.lock_open_rounded),
                     label: Text(
-                      _isCreatingAccount ? 'Save & Open Study Portal' : 'Sign In',
+                      _isSettingPin ? 'Save PIN & Open' : 'Unlock',
                     ),
                   ),
-                  if (_hasStudyAccount) ...[
+                  if (_hasStudyPin) ...[
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: () {
                         setState(() {
-                          _isCreatingAccount = !_isCreatingAccount;
+                          _isSettingPin = !_isSettingPin;
                           _error = null;
                           _pinCtrl.clear();
                         });
                       },
                       child: Text(
-                        _isCreatingAccount
-                            ? 'Already have a study profile? Sign In'
-                            : 'Reset / Create new study profile',
+                        _isSettingPin
+                            ? 'Already have a PIN? Unlock'
+                            : 'Reset Study PIN',
                       ),
                     ),
                   ],
